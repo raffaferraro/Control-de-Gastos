@@ -1,0 +1,17 @@
+{
+  "name": "Control de Gastos",
+  "short_name": "Gastos",
+  "start_url": "/Control-de-Gastos/",
+  "scope": "/Control-de-Gastos/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2344/2344132.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
