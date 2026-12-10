@@ -190,7 +190,7 @@
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
       display: none; align-items: center; justify-content: center; padding: 14px; z-index: 90;
     }
-    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.open { display: flex; overflow-y: auto; }
     .modal {
       background: var(--surface); border: 1px solid var(--primary); border-radius: 16px;
       width: 100%; max-width: 680px; max-height: 88vh; overflow-y: auto; padding: 18px;
@@ -1837,9 +1837,7 @@ document.getElementById('parseStmtBtn').addEventListener('click', () => {
     document.getElementById('stmtBaseDate').value = effectiveBase;
   }
 
-  const lines = rawText.split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+  const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   parsedStmtItems = [];
 
   lines.forEach(line => {
@@ -1981,9 +1979,7 @@ document.getElementById('mpFileInput').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
   const txt = await file.text();
-  const lines = txt.split(/
-?
-/).filter(Boolean);
+  const lines = txt.split(/\r?\n/).filter(Boolean);
   let added = 0;
   lines.slice(1).forEach(line => {
     const cols = line.split(/[,;]/).map(c => c.replace(/^"|"$/g, '').trim());
