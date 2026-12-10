@@ -1,7 +1,7 @@
 /* Control de Gastos · service worker
    - index.html: primero internet (así siempre ves la última versión), y si no hay conexión usa la copia guardada.
    - Lo demás (íconos, fuentes, pdf.js): usa la copia guardada y la actualiza en segundo plano. */
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = 'cg-' + VERSION;
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
@@ -46,4 +46,14 @@ self.addEventListener('fetch', e => {
       return hit || net;
     })
   );
+});
+
+// Al tocar una notificación: volver a la app (o abrirla).
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) { if ('focus' in c) return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });
