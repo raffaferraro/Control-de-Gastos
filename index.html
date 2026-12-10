@@ -1838,11 +1838,8 @@ document.getElementById('parseStmtBtn').addEventListener('click', () => {
     document.getElementById('stmtBaseDate').value = effectiveBase;
   }
 
-  const lines = rawText.split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+  const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   parsedStmtItems = [];
-
   lines.forEach(line => {
     const cMatch = line.match(/(?:c\.?\s*)?(\d{1,2})\s*\/\s*(\d{1,2})/i);
     if (!cMatch) return;
