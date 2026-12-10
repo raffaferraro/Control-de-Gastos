@@ -28,7 +28,17 @@
       --radius: 14px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); line-height: 1.45; min-height: 100vh; overflow-x: hidden; padding-bottom: 44px; }
+    html { overflow-x: clip; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100dvh;
+      overflow-x: clip;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 56px;
+    }
     .app { max-width: 1180px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
 
     .topbar {
@@ -188,12 +198,13 @@
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
-      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 90;
+      display: none; align-items: flex-start; justify-content: center; padding: 20px 14px; z-index: 90;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
     }
-    .modal-backdrop.open { display: flex; overflow-y: auto; }
+    .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--surface); border: 1px solid var(--primary); border-radius: 16px;
-      width: 100%; max-width: 680px; max-height: 88vh; overflow-y: auto; padding: 18px;
+      width: 100%; max-width: 680px; max-height: none; margin: auto; padding: 18px;
     }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .hidden { display: none !important; }
@@ -845,10 +856,12 @@ if (window.pdfjsLib) {
 }
 
 const STORAGE_KEY = 'control_gastos_raffa_v5';
-const todayStr = () => {
-  const d = new Date();
+
+function toLocalIso(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+}
+
+const todayStr = () => toLocalIso(new Date());
 
 const defaultState = () => {
   const now = new Date();
@@ -983,8 +996,8 @@ function getCycleInfo(offset = state.cycleOffset) {
     payMonthName: new Date(payYear, end.getMonth(), 1).toLocaleDateString('es-AR', { month: 'long' }),
     label: `${fmtD(start)} al ${fmtD(end)}`,
     paydayStr: fmtD(payday),
-    isoStart: start.toISOString().slice(0, 10),
-    isoEnd: end.toISOString().slice(0, 10)
+    isoStart: toLocalIso(start),
+    isoEnd: toLocalIso(end)
   };
 }
 
@@ -998,9 +1011,9 @@ function getCycleForDateStr(dateStr) {
   const spendDateObj = new Date(end.getFullYear(), end.getMonth() + 1, 1);
   const spendMonthKey = `${spendDateObj.getFullYear()}-${String(spendDateObj.getMonth() + 1).padStart(2, '0')}`;
   return {
-    isoStart: start.toISOString().slice(0, 10),
-    isoEnd: end.toISOString().slice(0, 10),
-    paydayIso: payday.toISOString().slice(0, 10),
+    isoStart: toLocalIso(start),
+    isoEnd: toLocalIso(end),
+    paydayIso: toLocalIso(payday),
     spendMonthKey
   };
 }
@@ -1530,7 +1543,7 @@ document.getElementById('txForm').addEventListener('submit', e => {
 
     for (let i = 0; i < count; i++) {
       const dt = new Date(y, m - 1 + i, Math.min(d, 28));
-      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const iso = toLocalIso(dt);
       state.transactions.push({
         id: `${planId}-${i}`,
         planId,
@@ -1634,14 +1647,14 @@ document.getElementById('profPhotoInput').addEventListener('change', e => {
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      const size = 180;
+      const size = 140;
       canvas.width = size; canvas.height = size;
       const ctx = canvas.getContext('2d');
       const minSide = Math.min(img.width, img.height);
       const sx = (img.width - minSide) / 2;
       const sy = (img.height - minSide) / 2;
       ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-      state.profile.photo = canvas.toDataURL('image/jpeg', 0.8);
+      state.profile.photo = canvas.toDataURL('image/jpeg', 0.7);
       saveState(); renderAll(); toast('Foto de perfil actualizada');
     };
     img.src = ev.target.result;
@@ -1829,7 +1842,7 @@ document.getElementById('parseStmtBtn').addEventListener('click', () => {
   const category = document.getElementById('stmtCategory').value;
 
   let effectiveBase = baseDateStr;
-  const dMatch = rawText.match(/(?:cierre|vencimiento|resumen|fecha)[^\d]{0,18}(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})/i);
+  const dMatch = rawText.match(/(?:cierre|vencimiento|resumen|emision|fecha)[^\d]{0,18}(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})/i);
   if (dMatch) {
     const p = dMatch[1].split(/[\/\-]/);
     const y = p[2].length === 2 ? `20${p[2]}` : p[2];
@@ -1841,16 +1854,18 @@ document.getElementById('parseStmtBtn').addEventListener('click', () => {
   parsedStmtItems = [];
 
   lines.forEach(line => {
-    const cMatch = line.match(/(?:c\.?\s*)?(\d{1,2})\s*\/\s*(\d{1,2})/i);
-    if (!cMatch) return;
+    const cuotaMatches = [...line.matchAll(/(?:c\.?\s*|cuota\s*)?(\d{1,2})\s*\/\s*(\d{1,2})(?!\s*\/\s*\d{2,4})/gi)];
+    if (!cuotaMatches.length) return;
+    const cMatch = cuotaMatches[cuotaMatches.length - 1];
     const cur = parseInt(cMatch[1], 10);
     const tot = parseInt(cMatch[2], 10);
     if (cur < 1 || tot < 2 || cur > tot) return;
 
-    const amtMatches = [...line.matchAll(/(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{2})?)/g)];
+    const lineWithoutCuota = line.replace(cMatch[0], ' ');
+    const amtMatches = [...lineWithoutCuota.matchAll(/(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{2})?)/g)];
     const candidateAmounts = amtMatches
       .map(m => m[1])
-      .filter(tok => !/^\d{1,2}\/\d{1,2}$/.test(tok) && tok !== String(cur) && tok !== String(tot));
+      .filter(tok => !/^\d{1,2}\/\d{1,2}(?:\/\d{2,4})?$/.test(tok));
 
     if (!candidateAmounts.length) return;
     let numStr = candidateAmounts[candidateAmounts.length - 1];
@@ -1870,9 +1885,9 @@ document.getElementById('parseStmtBtn').addEventListener('click', () => {
 
     const remainingCuotas = tot - cur + 1;
     const remainingDebt = remainingCuotas * cuotaAmt;
-    const cleanDesc = line
-      .replace(cMatch[0], '')
+    const cleanDesc = lineWithoutCuota
       .replace(candidateAmounts[candidateAmounts.length - 1], '')
+      .replace(/^\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\s*/, '')
       .replace(/\s{2,}/g, ' ')
       .trim() || 'Consumo en cuotas';
 
@@ -1913,14 +1928,33 @@ document.getElementById('parseStmtBtn').addEventListener('click', () => {
 document.getElementById('confirmStmtBtn').addEventListener('click', () => {
   if (!parsedStmtItems.length) return;
   let totalFirstMonth = 0;
+  let importedCount = 0;
+  let skippedCount = 0;
+
   parsedStmtItems.forEach((it, idx) => {
     const planId = `stmt-${Date.now()}-${idx}`;
     const [y, m, d] = it.baseDate.split('-').map(Number);
-    totalFirstMonth += it.cuotaAmt;
+    let addedForItem = false;
+
     for (let k = 0; k < it.remainingCuotas; k++) {
       const cuotaNum = it.cur + k;
       const dt = new Date(y, m - 1 + k, Math.min(d, 28));
-      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const iso = toLocalIso(dt);
+      const descFull = `${it.desc} (${cuotaNum}/${it.tot})`;
+
+      const isDup = state.transactions.some(t =>
+        t.date === iso &&
+        t.method === it.card &&
+        t.desc === descFull &&
+        Math.abs(t.amount - it.cuotaAmt) < 0.01
+      );
+      if (isDup) {
+        skippedCount++;
+        continue;
+      }
+
+      if (k === 0) totalFirstMonth += it.cuotaAmt;
+      addedForItem = true;
       state.transactions.push({
         id: `${planId}-${k}`,
         planId,
@@ -1932,15 +1966,17 @@ document.getElementById('confirmStmtBtn').addEventListener('click', () => {
         amount: it.cuotaAmt,
         category: it.category,
         method: it.card,
-        desc: `${it.desc} (${cuotaNum}/${it.tot})`
+        desc: descFull
       });
     }
+    if (addedForItem) importedCount++;
   });
+
   state.monthKey = parsedStmtItems[0].baseDate.slice(0, 7);
   document.getElementById('stmtModal').classList.remove('open');
-  triggerTxAnimation('gasto', totalFirstMonth);
+  if (totalFirstMonth > 0) triggerTxAnimation('gasto', totalFirstMonth);
   saveState(); renderAll();
-  toast(`Importadas ${parsedStmtItems.length} compras en cuotas escaladas por mes`);
+  toast(`Importadas ${importedCount} compras${skippedCount ? ` (${skippedCount} cuotas duplicadas omitidas)` : ''}`);
 });
 
 document.getElementById('cardsBtn').addEventListener('click', () => {
