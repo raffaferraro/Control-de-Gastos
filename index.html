@@ -1784,8 +1784,7 @@ async function extractTextFromPdf(file) {
     const sortedYs = Object.keys(rows).map(Number).sort((a, b) => b - a);
     sortedYs.forEach(y => {
       const lineStr = rows[y].sort((a, b) => a.x - b.x).map(i => i.str).join(' ');
-      fullText += lineStr + '
-';
+      fullText += lineStr + '\n';
     });
   }
   return fullText;
@@ -1838,8 +1837,11 @@ document.getElementById('parseStmtBtn').addEventListener('click', () => {
     document.getElementById('stmtBaseDate').value = effectiveBase;
   }
 
-  const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const lines = rawText.split(/
+?
+/).map(l => l.trim()).filter(Boolean);
   parsedStmtItems = [];
+
   lines.forEach(line => {
     const cMatch = line.match(/(?:c\.?\s*)?(\d{1,2})\s*\/\s*(\d{1,2})/i);
     if (!cMatch) return;
@@ -1979,7 +1981,9 @@ document.getElementById('mpFileInput').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
   const txt = await file.text();
-  const lines = txt.split(/\r?\n/).filter(Boolean);
+  const lines = txt.split(/
+?
+/).filter(Boolean);
   let added = 0;
   lines.slice(1).forEach(line => {
     const cols = line.split(/[,;]/).map(c => c.replace(/^"|"$/g, '').trim());
