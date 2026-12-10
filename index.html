@@ -1982,9 +1982,7 @@ document.getElementById('mpFileInput').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
   const txt = await file.text();
-  const lines = txt.split(/
-?
-/).filter(Boolean);
+  const lines = txt.split(/\r?\n/).filter(Boolean);
   let added = 0;
   lines.slice(1).forEach(line => {
     const cols = line.split(/[,;]/).map(c => c.replace(/^"|"$/g, '').trim());
